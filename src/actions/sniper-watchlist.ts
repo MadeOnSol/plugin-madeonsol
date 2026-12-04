@@ -10,7 +10,7 @@ const WALLET_RE = /\b([1-9A-HJ-NP-Za-km-z]{32,44})\b/;
 
 export const sniperWatchlistListAction: Action = {
   name: "SNIPER_WATCHLIST_LIST",
-  description: "List your custom sniper watchlist (tracked deployer wallets). PRO+/ULTRA.",
+  description: "List your custom sniper watchlist (tracked deployer wallets). ULTRA/BUSINESS/ENTERPRISE API key required.",
   similes: ["sniper watchlist", "tracked deployers", "my deployer watchlist"],
   validate: async (_runtime: IAgentRuntime, message: Memory): Promise<boolean> => {
     const text = (message.content?.text || "").toLowerCase();
@@ -27,7 +27,7 @@ export const sniperWatchlistListAction: Action = {
 
 export const sniperWatchlistAddAction: Action = {
   name: "SNIPER_WATCHLIST_ADD",
-  description: "Add a deployer wallet to your sniper watchlist. PRO+/ULTRA.",
+  description: "Add a deployer wallet to your sniper watchlist. ULTRA/BUSINESS/ENTERPRISE API key required.",
   similes: ["add to sniper watchlist", "track this deployer", "watch this deployer"],
   validate: async (_runtime: IAgentRuntime, message: Memory): Promise<boolean> => {
     const text = message.content?.text || "";
@@ -46,7 +46,7 @@ export const sniperWatchlistAddAction: Action = {
 
 export const sniperWatchlistRemoveAction: Action = {
   name: "SNIPER_WATCHLIST_REMOVE",
-  description: "Remove a deployer wallet from your sniper watchlist. PRO+/ULTRA.",
+  description: "Remove a deployer wallet from your sniper watchlist. ULTRA/BUSINESS/ENTERPRISE API key required.",
   similes: ["remove from sniper watchlist", "stop tracking this deployer", "untrack this deployer"],
   validate: async (_runtime: IAgentRuntime, message: Memory): Promise<boolean> => {
     const text = message.content?.text || "";
