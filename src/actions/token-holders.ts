@@ -62,7 +62,7 @@ export const tokenHoldersAction: Action = {
     const c = data.concentration;
 
     const holderCount = c.holder_count != null
-      ? `${c.holder_count.toLocaleString()} holders (exact, census)`
+      ? `${c.holder_count.toLocaleString()} holders (${c.holder_count_source ?? "reported"})`
       : `holder count not observable (${data.source.census_fallback_reason ?? "census not served"} — top-20 view only)`;
     const top = data.holders.slice(0, 5).map((h) => {
       const tags = h.labels.length ? ` [${h.labels.join(", ")}${h.kol_name ? `: ${h.kol_name}` : ""}]` : "";
@@ -70,7 +70,7 @@ export const tokenHoldersAction: Action = {
     });
     const excludedLine = data.excluded.length
       ? `• Excluded from circulating: ${data.excluded.map((e) => `${e.reason}${e.dex ? ` (${e.dex})` : ""} ${pct(e.pct_of_supply)}`).join(", ")}`
-      : "• Excluded from circulating: none";
+      : data.source.method === "holder_index" ? "• No exclusion breakdown in this index snapshot" : "• Excluded from circulating: none";
     const summary = [
       `Holders of ${mint.slice(0, 8)}… (slot ${data.slot ?? "n/a"}): ${holderCount}`,
       `• Top 1 / 10 / 20 share of circulating: ${pct(c.top1_share)} / ${pct(c.top10_share)} / ${pct(c.top20_share)}`,

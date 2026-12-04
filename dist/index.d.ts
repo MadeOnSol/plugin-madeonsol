@@ -40,6 +40,7 @@ export declare const MADEONSOL_CLIENT_KEY = "madeonsol:client";
 export declare const madeOnSolPlugin: Plugin;
 export default madeOnSolPlugin;
 export { MadeOnSolClient } from "./client.js";
+export { setupX402Payments, X402_PAYMENT_SETTINGS } from "./payment-setup.js";
 export { kolFeedAction, kolCoordinationAction, kolLeaderboardAction, deployerAlertsAction };
 export { walletTrackerWatchlistAction, walletTrackerTradesAction };
 export { kolTokenEntryOrderAction, kolCompareAction, kolAlertsRecentAction, tokenRiskAction, tokenBundleAction, tokenPoolsAction, tokenDepthAction, tokenHoldersAction, tokenLocksAction, tokenLocksFeedAction, tokenUnlocksAction, tokenFeeSharesAction, tokenFeeClaimsAction, tokenSurgesAction, deployerHistoryAction, deployerAsOfAction, deployerRewardsAction, deployerHunterAction, tokenCandlesAction, tokenFlowAction, tokenTopTradersAction, tokenTradesAction, tokenBundlesAction, tokenBundleShareAction, kolTokenTradesAction };

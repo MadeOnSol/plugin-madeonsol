@@ -6,7 +6,7 @@ function getClient(runtime) {
 const WALLET_RE = /\b([1-9A-HJ-NP-Za-km-z]{32,44})\b/;
 export const sniperWatchlistListAction = {
     name: "SNIPER_WATCHLIST_LIST",
-    description: "List your custom sniper watchlist (tracked deployer wallets). PRO+/ULTRA.",
+    description: "List your custom sniper watchlist (tracked deployer wallets). ULTRA/BUSINESS/ENTERPRISE API key required.",
     similes: ["sniper watchlist", "tracked deployers", "my deployer watchlist"],
     validate: async (_runtime, message) => {
         const text = (message.content?.text || "").toLowerCase();
@@ -25,7 +25,7 @@ export const sniperWatchlistListAction = {
 };
 export const sniperWatchlistAddAction = {
     name: "SNIPER_WATCHLIST_ADD",
-    description: "Add a deployer wallet to your sniper watchlist. PRO+/ULTRA.",
+    description: "Add a deployer wallet to your sniper watchlist. ULTRA/BUSINESS/ENTERPRISE API key required.",
     similes: ["add to sniper watchlist", "track this deployer", "watch this deployer"],
     validate: async (_runtime, message) => {
         const text = message.content?.text || "";
@@ -49,7 +49,7 @@ export const sniperWatchlistAddAction = {
 };
 export const sniperWatchlistRemoveAction = {
     name: "SNIPER_WATCHLIST_REMOVE",
-    description: "Remove a deployer wallet from your sniper watchlist. PRO+/ULTRA.",
+    description: "Remove a deployer wallet from your sniper watchlist. ULTRA/BUSINESS/ENTERPRISE API key required.",
     similes: ["remove from sniper watchlist", "stop tracking this deployer", "untrack this deployer"],
     validate: async (_runtime, message) => {
         const text = message.content?.text || "";

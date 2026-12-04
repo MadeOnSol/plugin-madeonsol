@@ -56,7 +56,10 @@ export const walletStatsAction: Action = {
 
     const data = result.data as {
       address: string;
-      stats: { total_trades: number; buys: number; sells: number; bought_sol: number; sold_sol: number; unique_tokens: number; first_seen: string; last_seen: string } | null;
+      stats: { total_trades: number; buys: number; sells: number; bought_sol: number; sold_sol: number; unique_tokens: number; first_seen: string | null; last_seen: string | null } | null;
+      /** Server 2026-11-29: unavailable = stats null is UNKNOWN (never zero); stale = last complete result, at most 5 min old. */
+      stats_status?: "fresh" | "stale" | "unavailable";
+      stats_computed_at?: string | null;
       // bot_confidence is a STRING enum (v1.18 fix — the API never returned a number).
       // Reputation flags are pump.fun-pipeline scoped: false = not observed, NOT verified clean.
       flags: { is_kol: boolean; kol_name: string | null; is_alpha_tracked: boolean; bot_confidence: "none" | "low" | "medium" | "high" | null; alpha_win_rate: number | null; is_deployer: boolean; is_sniper?: boolean; is_bundler?: boolean; is_dumper?: boolean };
@@ -77,7 +80,9 @@ export const walletStatsAction: Action = {
 
     const tradeSummary = data.stats
       ? `${data.stats.total_trades} trades across ${data.stats.unique_tokens} tokens · ${data.stats.bought_sol.toFixed(1)} SOL in / ${data.stats.sold_sol.toFixed(1)} SOL out (90d)`
-      : "no recorded trades in the 90d window";
+      : data.stats_status === "unavailable"
+        ? "90d trade stats temporarily unavailable (computation timed out): unknown, not zero"
+        : "no recorded trades in the 90d window";
 
     const flagsText = flagSummary.length ? `Flags: ${flagSummary.join(" · ")}\n` : "";
 
@@ -372,7 +377,7 @@ export const walletTradesAction: Action = {
 
     const data = result.data as {
       address: string;
-      trades: Array<{ token_mint: string; action: string; sol_amount: number; token_amount: number; traded_at: string; tx_signature: string }>;
+      trades: Array<{ token_mint: string; action: string; sol_amount: number | null; token_amount: number; traded_at: string; tx_signature: string }>;
       has_more: boolean;
     };
 
@@ -382,7 +387,7 @@ export const walletTradesAction: Action = {
     }
 
     const lines = data.trades.slice(0, 15).map((t) =>
-      `  ${t.traded_at.slice(0, 16).replace("T", " ")}  ${t.action.toUpperCase()}  ${t.sol_amount.toFixed(2)} SOL  →  ${t.token_mint.slice(0, 8)}…`,
+      `  ${t.traded_at.slice(0, 16).replace("T", " ")}  ${t.action.toUpperCase()}  ${t.sol_amount == null ? "? (unproven)" : t.sol_amount.toFixed(2)} SOL  →  ${t.token_mint.slice(0, 8)}…`,
     );
 
     callback?.({

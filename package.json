@@ -1,6 +1,6 @@
 {
   "name": "@madeonsol/plugin-madeonsol",
-  "version": "1.31.0",
+  "version": "1.31.1",
   "description": "ElizaOS plugin for MadeOnSol — Solana KOL intelligence and deployer analytics via x402 micropayments",
   "repository": {
     "type": "git",
@@ -20,7 +20,7 @@
     "build": "tsc",
     "dev": "tsc --watch",
     "typecheck": "tsc --noEmit",
-    "test": "npm run build && node test/smoke.mjs && node --test test/contract.test.mjs",
+    "test": "npm run build && node test/smoke.mjs && node --test test/contract.test.mjs test/payment-setup.test.mjs",
     "preflight": "bash ../../scripts/preflight-publish.sh",
     "prepublishOnly": "npm run preflight && npm run build"
   },
@@ -61,7 +61,39 @@
       "SVM_PRIVATE_KEY": {
         "type": "string",
         "description": "Solana private key (base58) for automatic x402 USDC payments",
-        "required": true,
+        "required": false,
+        "sensitive": true
+      },
+      "MADEONSOL_API_KEY": {
+        "type": "string",
+        "description": "MadeOnSol API key for subscription access",
+        "required": false,
+        "sensitive": true
+      },
+      "X402_PAY_TO": {
+        "type": "string",
+        "description": "Trusted Solana USDC merchant address (required with wallet authentication)",
+        "required": false
+      },
+      "X402_FEE_PAYER": {
+        "type": "string",
+        "description": "Trusted facilitator fee payer (required with wallet authentication)",
+        "required": false
+      },
+      "X402_MAX_AMOUNT_ATOMIC": {
+        "type": "string",
+        "description": "Maximum atomic USDC authorization per call (required with wallet authentication)",
+        "required": false
+      },
+      "X402_MAX_TOTAL_AMOUNT_ATOMIC": {
+        "type": "string",
+        "description": "Maximum total atomic USDC authorizations per client (required with wallet authentication)",
+        "required": false
+      },
+      "SVM_RPC_URL": {
+        "type": "string",
+        "description": "Trusted HTTPS Solana RPC URL (required with wallet authentication)",
+        "required": false,
         "sensitive": true
       }
     }

@@ -63,9 +63,10 @@ export class MadeOnSolClient {
         }
         else {
             this.authMode = "none";
-            console.warn("\n[madeonsol] MadeOnSolClient constructed without apiKey or fetchFn — every request will fail.\n" +
-                "  → Get a free key (200 req/day, no card) at https://madeonsol.com/pricing\n" +
-                "  → Then: new MadeOnSolClient({ apiKey: process.env.MADEONSOL_API_KEY })\n");
+            if (!options.quiet)
+                console.warn("\n[madeonsol] MadeOnSolClient constructed without apiKey or fetchFn — every request will fail.\n" +
+                    "  → Get a free key (200 req/day, no card) at https://madeonsol.com/pricing\n" +
+                    "  → Then: new MadeOnSolClient({ apiKey: process.env.MADEONSOL_API_KEY })\n");
         }
     }
     captureRateLimit(res) {
@@ -307,7 +308,7 @@ export class MadeOnSolClient {
     relabelWatchlist(walletAddress, label) {
         return this.restRequest("PATCH", `/wallet-tracker/watchlist/${encodeURIComponent(walletAddress)}`, { label });
     }
-    // ── Sniper detection (added 2026-09-10 — pre-confirm deshred deploy feed) ──
+    // ── Sniper detection (added 2026-09-10; ShredPrism early deploy observations since 2026-10-06, ULTRA+) ──
     /** Early deploy observations; ULTRA/BUSINESS/ENTERPRISE API key only. Execution is initially unknown; no guaranteed lead time. */
     getSniperRecent(params) {
         const qs = new URLSearchParams();
@@ -504,13 +505,10 @@ export class MadeOnSolClient {
      * was read, never a partial sum. Cached 30 s per token. PRO+, API key only.
      */
     getTokenBundleShare(mint, params) {
-        const qs = new URLSearchParams();
-        if (params?.window)
-            qs.set("window", params.window);
-        if (params?.min_wallets !== undefined)
-            qs.set("min_wallets", String(params.min_wallets));
-        const query = qs.toString() ? `?${qs.toString()}` : "";
-        return this.restRequest("GET", `/tokens/${encodeURIComponent(mint)}/bundle-share${query}`);
+        return this.query(`/api/x402/tokens/${encodeURIComponent(mint)}/bundle-share`, {
+            window: params?.window,
+            min_wallets: params?.min_wallets?.toString(),
+        });
     }
     /**
      * Every stored KOL trade on one token, newest first, keyset paged with `next_cursor`
@@ -578,7 +576,7 @@ export class MadeOnSolClient {
      * (`retry_after_seconds: 20`) — the scan continues and is cached, the retry is instant. PRO+.
      */
     getTokenHolders(mint) {
-        return this.restRequest("GET", `/tokens/${encodeURIComponent(mint)}/holders`);
+        return this.query(`/api/x402/tokens/${encodeURIComponent(mint)}/holders`);
     }
     /**
      * Token locks & vesting on ONE mint — every Streamflow / Jupiter Lock / Bonfida vesting
@@ -659,7 +657,8 @@ export class MadeOnSolClient {
      * `shares_created` / `shares_updated` / `shares_reset`, `creator_transferred`, and
      * `creator_claim` (plain creator vault claim, per creator, no mint — EXCLUDED unless requested
      * via `type`). Default 100%-to-creator configs and zero-amount distributions are not stored.
-     * Poll with `since` (cursor `pagination.next_since`) or subscribe to WS channel
+     * Poll with `since` (cursor `pagination.next_since`), page back with `cursor`
+     * (pagination.next_cursor), or subscribe to WS channel
      * `token:fee_claims` (event `token:fee_claim`). Amounts are quote base units as digit STRINGS.
      * **History starts 2026-08-17.** PRO+ (keyed API only).
      */

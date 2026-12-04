@@ -35,6 +35,8 @@ export interface MadeOnSolClientOptions {
   apiKey?: string;
   /** x402 payment-enabled fetch (for AI agents with SVM_PRIVATE_KEY). */
   fetchFn?: typeof fetch;
+  /** Skip the "no apiKey or fetchFn" console warning (the plugin's init logs its own). */
+  quiet?: boolean;
 }
 
 export interface RateLimitInfo {
@@ -316,17 +318,17 @@ export interface TokenHolderExcluded {
 export interface TokenHolders {
   mint: string;
   slot: number | null;
-  as_of: string;
+  as_of: string | null;
   holders: TokenHolderEntry[];
   count: number;
   disclosed: number;
   excluded: TokenHolderExcluded[];
   concentration: {
     holder_count: number | null;
-    holder_count_source: "census" | null;
+    holder_count_source: "census" | "index" | null;
     token_accounts_nonzero: number | null;
     supply_raw: string | null;
-    supply_source?: "mint_account" | "token_prices_cache" | "rpc_token_supply" | null;
+    supply_source?: "index_mint_account" | "mint_account" | "token_prices_cache" | "rpc_token_supply" | null;
     supply_consistent?: boolean;
     circulating_raw: string | null;
     decimals: number | null;
@@ -350,7 +352,7 @@ export interface TokenHolders {
   };
   deployer: { wallet: string; tier: string; bonding_rate: number | null } | null;
   source: {
-    method: "getProgramAccounts_census" | "getTokenLargestAccounts";
+    method: "getProgramAccounts_census" | "getTokenLargestAccounts" | "holder_index";
     token_program: string | null;
     rpc_cap: number;
     commitment: string;
@@ -668,7 +670,7 @@ export interface TokenFeeEvent {
 /** Response of `getTokenFeeClaims(params)`. History starts 2026-08-17. */
 export interface TokenFeeClaims {
   events: TokenFeeEvent[];
-  pagination: { limit: number; count: number; has_more: boolean; next_since: string | null; next_before: string | null };
+  pagination: { limit: number; count: number; has_more: boolean; next_since: string | null; next_before: string | null; next_cursor: string | null };
   /** WebSocket pointer for the `token:fee_claims` channel (event `token:fee_claim`). */
   stream?: { channel: string; url?: string; [k: string]: unknown };
   meta?: Record<string, unknown>;
@@ -727,9 +729,12 @@ export interface TokenFeeClaimsParams {
   social_platform?: number;
   /** Platform-native numeric user id. */
   social_user_id?: string;
-  /** Amount floor in SOL. */
+  /** Amount floor in SOL; only SOL-quoted events match. */
   min_sol?: number;
   since?: string;
+  /** Opaque lossless backward-page cursor (pagination.next_cursor). */
+  cursor?: string;
+  /** Legacy timestamp bound; can skip events sharing the boundary timestamp. */
   before?: string;
   /** 1–100, default 50. */
   limit?: number;
@@ -812,7 +817,7 @@ export interface TokenSurgeEvent {
     wallet_data_available: boolean;
   };
   kol: { buyers: number; buys: number; sells: number; names: string[] };
-  early_buyers: { count: number; bundled: number; cohort_sol: number | null; sold: number; sniper_wallets: number };
+  early_buyers: { count: number; bundled: number; cohort_sol: number | null; cohort_sol_unknown_ranks?: number; sold: number; sniper_wallets: number };
   deployer: {
     wallet: string | null;
     tier: string;
@@ -1061,7 +1066,10 @@ export interface TokenTradeEntry {
   tx_signature: string;
   wallet_address: string;
   action: "buy" | "sell";
-  sol_amount: number;
+  /** SOL moved by this trade. `null` = the SOL consideration is unproven
+   *  (`event.price_status` "quote_unpriced" or "proceeds_unattributed"); `0` = a measured zero.
+   *  Since 2026-10-28 an unproven amount is never served as 0. */
+  sol_amount: number | null;
   token_amount: number;
   /** THIS trade's executed price: `sol_amount / token_amount`. Because `sol_amount`
    *  is the wallet's net SOL movement, it is the trader's all-in effective rate —
@@ -1164,7 +1172,7 @@ export class MadeOnSolClient {
       this.authMode = "x402";
     } else {
       this.authMode = "none";
-      console.warn(
+      if (!options.quiet) console.warn(
         "\n[madeonsol] MadeOnSolClient constructed without apiKey or fetchFn — every request will fail.\n" +
         "  → Get a free key (200 req/day, no card) at https://madeonsol.com/pricing\n" +
         "  → Then: new MadeOnSolClient({ apiKey: process.env.MADEONSOL_API_KEY })\n",
@@ -1679,11 +1687,10 @@ export class MadeOnSolClient {
    * was read, never a partial sum. Cached 30 s per token. PRO+, API key only.
    */
   getTokenBundleShare(mint: string, params?: { window?: "1h" | "6h" | "24h"; min_wallets?: number }) {
-    const qs = new URLSearchParams();
-    if (params?.window) qs.set("window", params.window);
-    if (params?.min_wallets !== undefined) qs.set("min_wallets", String(params.min_wallets));
-    const query = qs.toString() ? `?${qs.toString()}` : "";
-    return this.restRequest("GET", `/tokens/${encodeURIComponent(mint)}/bundle-share${query}`);
+    return this.query(`/api/x402/tokens/${encodeURIComponent(mint)}/bundle-share`, {
+      window: params?.window,
+      min_wallets: params?.min_wallets?.toString(),
+    });
   }
 
   /**
@@ -1749,7 +1756,7 @@ export class MadeOnSolClient {
    * (`retry_after_seconds: 20`) — the scan continues and is cached, the retry is instant. PRO+.
    */
   getTokenHolders(mint: string) {
-    return this.restRequest<TokenHolders>("GET", `/tokens/${encodeURIComponent(mint)}/holders`);
+    return this.query<TokenHolders>(`/api/x402/tokens/${encodeURIComponent(mint)}/holders`);
   }
 
   /**
@@ -1828,7 +1835,8 @@ export class MadeOnSolClient {
    * `shares_created` / `shares_updated` / `shares_reset`, `creator_transferred`, and
    * `creator_claim` (plain creator vault claim, per creator, no mint — EXCLUDED unless requested
    * via `type`). Default 100%-to-creator configs and zero-amount distributions are not stored.
-   * Poll with `since` (cursor `pagination.next_since`) or subscribe to WS channel
+   * Poll with `since` (cursor `pagination.next_since`), page back with `cursor`
+   * (pagination.next_cursor), or subscribe to WS channel
    * `token:fee_claims` (event `token:fee_claim`). Amounts are quote base units as digit STRINGS.
    * **History starts 2026-08-17.** PRO+ (keyed API only).
    */

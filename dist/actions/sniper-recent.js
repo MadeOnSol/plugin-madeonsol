@@ -5,7 +5,7 @@ function getClient(runtime) {
 }
 export const sniperRecentAction = {
     name: "GET_SNIPER_RECENT",
-    description: "Get the deshred pre-confirm pump.fun deploy feed from MadeOnSol — new token launches surfaced ~500ms before on-chain confirmation, from elite/good tier deployers. PRO/ULTRA.",
+    description: "Get early Solana deploy instruction observations from MadeOnSol (ShredPrism), newest first, with deployer reputation (filter by deployer_tier or your watchlist). Execution is initially unknown and there is no guaranteed lead time. ULTRA/BUSINESS/ENTERPRISE API key required.",
     similes: ["sniper feed", "recent deploys", "new pump.fun launches", "elite deployer launches", "fresh deploys"],
     validate: async (_runtime, message) => {
         const text = message.content?.text || "";
@@ -26,7 +26,7 @@ export const sniperRecentAction = {
             callback?.({ text: "No recent sniper deploys found." });
             return undefined;
         }
-        const lines = deploys.slice(0, 10).map((d, i) => `${i + 1}. ${d.token_mint?.slice(0, 8)}… — deployer ${d.deployer_wallet?.slice(0, 8)}… (${d.deployer_tier ?? "unranked"})`);
+        const lines = deploys.slice(0, 10).map((d, i) => `${i + 1}. ${d.mint?.slice(0, 8)}… — deployer ${d.deployer_wallet?.slice(0, 8)}… (${d.deployer_tier ?? "unranked"})`);
         callback?.({ text: `Recent sniper deploys:\n${lines.join("\n")}`, content: { ...data } });
         return undefined;
     },

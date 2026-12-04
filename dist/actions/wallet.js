@@ -59,7 +59,9 @@ export const walletStatsAction = {
             flagSummary.push("dump-cluster");
         const tradeSummary = data.stats
             ? `${data.stats.total_trades} trades across ${data.stats.unique_tokens} tokens · ${data.stats.bought_sol.toFixed(1)} SOL in / ${data.stats.sold_sol.toFixed(1)} SOL out (90d)`
-            : "no recorded trades in the 90d window";
+            : data.stats_status === "unavailable"
+                ? "90d trade stats temporarily unavailable (computation timed out): unknown, not zero"
+                : "no recorded trades in the 90d window";
         const flagsText = flagSummary.length ? `Flags: ${flagSummary.join(" · ")}\n` : "";
         callback?.({
             text: `${data.address.slice(0, 8)}…${data.address.slice(-4)}\n${flagsText}${tradeSummary}`,
@@ -281,7 +283,7 @@ export const walletTradesAction = {
             callback?.({ text: `No trades found for ${data.address.slice(0, 8)}… (90-day window).`, content: data });
             return undefined;
         }
-        const lines = data.trades.slice(0, 15).map((t) => `  ${t.traded_at.slice(0, 16).replace("T", " ")}  ${t.action.toUpperCase()}  ${t.sol_amount.toFixed(2)} SOL  →  ${t.token_mint.slice(0, 8)}…`);
+        const lines = data.trades.slice(0, 15).map((t) => `  ${t.traded_at.slice(0, 16).replace("T", " ")}  ${t.action.toUpperCase()}  ${t.sol_amount == null ? "? (unproven)" : t.sol_amount.toFixed(2)} SOL  →  ${t.token_mint.slice(0, 8)}…`);
         callback?.({
             text: `${data.address.slice(0, 8)}… — ${data.trades.length} recent ${action ?? "trade"}(s)${data.has_more ? " (more available)" : ""}:\n${lines.join("\n")}`,
             content: data,

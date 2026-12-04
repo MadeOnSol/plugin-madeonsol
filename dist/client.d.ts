@@ -11,6 +11,8 @@ export interface MadeOnSolClientOptions {
     apiKey?: string;
     /** x402 payment-enabled fetch (for AI agents with SVM_PRIVATE_KEY). */
     fetchFn?: typeof fetch;
+    /** Skip the "no apiKey or fetchFn" console warning (the plugin's init logs its own). */
+    quiet?: boolean;
 }
 export interface RateLimitInfo {
     limit?: string;
@@ -298,17 +300,17 @@ export interface TokenHolderExcluded {
 export interface TokenHolders {
     mint: string;
     slot: number | null;
-    as_of: string;
+    as_of: string | null;
     holders: TokenHolderEntry[];
     count: number;
     disclosed: number;
     excluded: TokenHolderExcluded[];
     concentration: {
         holder_count: number | null;
-        holder_count_source: "census" | null;
+        holder_count_source: "census" | "index" | null;
         token_accounts_nonzero: number | null;
         supply_raw: string | null;
-        supply_source?: "mint_account" | "token_prices_cache" | "rpc_token_supply" | null;
+        supply_source?: "index_mint_account" | "mint_account" | "token_prices_cache" | "rpc_token_supply" | null;
         supply_consistent?: boolean;
         circulating_raw: string | null;
         decimals: number | null;
@@ -336,7 +338,7 @@ export interface TokenHolders {
         bonding_rate: number | null;
     } | null;
     source: {
-        method: "getProgramAccounts_census" | "getTokenLargestAccounts";
+        method: "getProgramAccounts_census" | "getTokenLargestAccounts" | "holder_index";
         token_program: string | null;
         rpc_cap: number;
         commitment: string;
@@ -684,6 +686,7 @@ export interface TokenFeeClaims {
         has_more: boolean;
         next_since: string | null;
         next_before: string | null;
+        next_cursor: string | null;
     };
     /** WebSocket pointer for the `token:fee_claims` channel (event `token:fee_claim`). */
     stream?: {
@@ -743,9 +746,12 @@ export interface TokenFeeClaimsParams {
     social_platform?: number;
     /** Platform-native numeric user id. */
     social_user_id?: string;
-    /** Amount floor in SOL. */
+    /** Amount floor in SOL; only SOL-quoted events match. */
     min_sol?: number;
     since?: string;
+    /** Opaque lossless backward-page cursor (pagination.next_cursor). */
+    cursor?: string;
+    /** Legacy timestamp bound; can skip events sharing the boundary timestamp. */
     before?: string;
     /** 1–100, default 50. */
     limit?: number;
@@ -821,6 +827,7 @@ export interface TokenSurgeEvent {
         count: number;
         bundled: number;
         cohort_sol: number | null;
+        cohort_sol_unknown_ranks?: number;
         sold: number;
         sniper_wallets: number;
     };
@@ -1086,7 +1093,10 @@ export interface TokenTradeEntry {
     tx_signature: string;
     wallet_address: string;
     action: "buy" | "sell";
-    sol_amount: number;
+    /** SOL moved by this trade. `null` = the SOL consideration is unproven
+     *  (`event.price_status` "quote_unpriced" or "proceeds_unattributed"); `0` = a measured zero.
+     *  Since 2026-10-28 an unproven amount is never served as 0. */
+    sol_amount: number | null;
     token_amount: number;
     /** THIS trade's executed price: `sol_amount / token_amount`. Because `sol_amount`
      *  is the wallet's net SOL movement, it is the trader's all-in effective rate —
@@ -1860,7 +1870,8 @@ export declare class MadeOnSolClient {
      * `shares_created` / `shares_updated` / `shares_reset`, `creator_transferred`, and
      * `creator_claim` (plain creator vault claim, per creator, no mint — EXCLUDED unless requested
      * via `type`). Default 100%-to-creator configs and zero-amount distributions are not stored.
-     * Poll with `since` (cursor `pagination.next_since`) or subscribe to WS channel
+     * Poll with `since` (cursor `pagination.next_since`), page back with `cursor`
+     * (pagination.next_cursor), or subscribe to WS channel
      * `token:fee_claims` (event `token:fee_claim`). Amounts are quote base units as digit STRINGS.
      * **History starts 2026-08-17.** PRO+ (keyed API only).
      */

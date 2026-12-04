@@ -62,7 +62,7 @@ export const tokenTradesAction: Action = {
       // mid). market_price_* = the canonical pool price near that slot, shared by
       // every trade in it. Split 2026-08-16; before that price_sol carried the
       // canonical value and disagreed with the row's own amounts.
-      trades: Array<{ tx_signature: string; wallet_address: string; action: "buy" | "sell"; sol_amount: number; token_amount: number; price_sol: number | null; price_usd: number | null; market_price_sol: number | null; market_price_usd: number | null; early_buyer_rank: number | null; slot: number | null; block_time: number; traded_at: string }>;
+      trades: Array<{ tx_signature: string; wallet_address: string; action: "buy" | "sell"; sol_amount: number | null; token_amount: number; price_sol: number | null; price_usd: number | null; market_price_sol: number | null; market_price_usd: number | null; early_buyer_rank: number | null; slot: number | null; block_time: number; traded_at: string }>;
       next_cursor: string | null;
       has_more: boolean;
       coverage: { history_start: number; scope: string; in_scope?: boolean | null; note?: string };
@@ -78,7 +78,7 @@ export const tokenTradesAction: Action = {
       // Executed price, not the market price — this is what the wallet actually
       // paid per token. null for dust / zero-SOL legs (a rugged sell).
       const px = t.price_sol != null ? `  @ ${t.price_sol.toExponential(3)} SOL` : "";
-      return `  ${t.traded_at.slice(0, 16).replace("T", " ")}  ${t.action.toUpperCase()}  ${t.sol_amount.toFixed(2)} SOL${px}  ${t.wallet_address.slice(0, 6)}…${rank}`;
+      return `  ${t.traded_at.slice(0, 16).replace("T", " ")}  ${t.action.toUpperCase()}  ${t.sol_amount == null ? "? (unproven)" : t.sol_amount.toFixed(2)} SOL${px}  ${t.wallet_address.slice(0, 6)}…${rank}`;
     });
 
     callback?.({

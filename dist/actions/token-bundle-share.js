@@ -5,14 +5,9 @@ function getClient(runtime) {
 }
 const MINT_RE = /\b([1-9A-HJ-NP-Za-km-z]{32,44})\b/;
 const WINDOW_RE = /\b(1h|6h|24h)\b/i;
-function authError(result) {
-    return result.status === 401 || result.status === 402
-        ? "This endpoint needs a MadeOnSol API key (PRO+). Set MADEONSOL_API_KEY — https://madeonsol.com/pricing. It is not available with x402 payments."
-        : `Error: ${result.error}`;
-}
 export const tokenBundleShareAction = {
     name: "GET_TOKEN_BUNDLE_SHARE",
-    description: "Get one figure for a Solana token from MadeOnSol: bundled_pct_of_supply_now, the share of supply held right now by every bundle wallet (launch bundle plus the window's buy clusters, each wallet once), read from chain balances. Null with a reason (held_now.incomplete_reason) unless every wallet was read, never a partial sum. Cached 30 s per token. PRO+, API key only.",
+    description: "Get one figure for a Solana token from MadeOnSol: bundled_pct_of_supply_now, the share of supply held right now by every bundle wallet (launch bundle plus the window's buy clusters, each wallet once), read from chain balances. Null with a reason (held_now.incomplete_reason) unless every wallet was read, never a partial sum. Cached 30 s per token. Available with a PRO+ API key or x402.",
     similes: [
         "bundle share",
         "bundled supply now",
@@ -35,7 +30,7 @@ export const tokenBundleShareAction = {
         const window = text.match(WINDOW_RE)?.[1]?.toLowerCase();
         const result = await client.getTokenBundleShare(mint, { window });
         if (result.error) {
-            callback?.({ text: authError(result) });
+            callback?.({ text: `Bundle-share request failed (${result.status}): ${result.error}` });
             return undefined;
         }
         const data = result.data;
@@ -45,7 +40,8 @@ export const tokenBundleShareAction = {
             callback?.({ text: `Bundle share for ${mint.slice(0, 8)}… is unavailable: ${reason}${w ? ` (${w.verified ?? 0}/${w.total ?? 0} wallets read)` : ""}.`, content: data });
             return undefined;
         }
-        const pct = (data.bundled_pct_of_supply_now * 100).toFixed(2);
+        const percent = data.bundled_pct_of_supply_now * 100;
+        const pct = percent > 0 && percent < 0.01 ? "<0.01" : percent.toFixed(2);
         callback?.({
             text: `Bundle wallets hold ${pct}% of ${mint.slice(0, 8)}… supply now (${w?.holding ?? "?"} of ${w?.total ?? "?"} wallets still holding, window ${data.window ?? "24h"}${data.scope === "launch_cohort_only" ? ", launch bundle only" : ""}).`,
             content: data,

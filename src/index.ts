@@ -1,3 +1,4 @@
+import { setupX402Payments } from "./payment-setup.js";
 import type { Plugin, IAgentRuntime } from "@elizaos/core";
 import { kolFeedAction } from "./actions/kol-feed.js";
 import { kolCoordinationAction } from "./actions/kol-coordination.js";
@@ -108,22 +109,13 @@ export const madeOnSolPlugin: Plugin = {
     if (apiKey) {
       console.log("[madeonsol] Using MadeOnSol API key (Bearer auth)");
     } else if (privateKey) {
-      try {
-        const { wrapFetchWithPayment } = await import("@x402/fetch");
-        const { x402Client } = await import("@x402/core/client");
-        const { ExactSvmScheme } = await import("@x402/svm/exact/client");
-        const { createKeyPairSignerFromBytes } = await import("@solana/kit");
-        const { base58 } = await import("@scure/base");
-
-        const signer = await createKeyPairSignerFromBytes(base58.decode(privateKey));
-        const client = new x402Client();
-        client.register("solana:*", new ExactSvmScheme(signer));
-        fetchFn = wrapFetchWithPayment(fetch, client);
-
-        console.log(`[madeonsol] x402 payments enabled, wallet: ${signer.address}`);
-      } catch (err) {
-        console.warn("[madeonsol] x402 payment setup failed:", err);
-      }
+      const setup = await setupX402Payments(privateKey, key => {
+        const value = runtime.getSetting?.(key);
+        return typeof value === "string" ? value : undefined;
+      }, baseUrl);
+      fetchFn = setup.fetchFn;
+      if (fetchFn) console.log("[madeonsol] x402 data payments enabled with a bounded budget");
+      else console.warn(`[madeonsol] ${setup.warning}`);
     } else {
       console.warn(
         "[madeonsol] No auth configured — every API call will fail.\n" +
@@ -132,13 +124,15 @@ export const madeOnSolPlugin: Plugin = {
       );
     }
 
-    const madeOnSolClient = new MadeOnSolClient({ baseUrl, apiKey, fetchFn });
+    // init already logged the one auth warning; the client must not add a second.
+    const madeOnSolClient = new MadeOnSolClient({ baseUrl, apiKey, fetchFn, quiet: true });
     (runtime as unknown as Record<string, unknown>)[MADEONSOL_CLIENT_KEY] = madeOnSolClient;
   },
 };
 
 export default madeOnSolPlugin;
 export { MadeOnSolClient } from "./client.js";
+export { setupX402Payments, X402_PAYMENT_SETTINGS } from "./payment-setup.js";
 export { kolFeedAction, kolCoordinationAction, kolLeaderboardAction, deployerAlertsAction };
 export { walletTrackerWatchlistAction, walletTrackerTradesAction };
 export { kolTokenEntryOrderAction, kolCompareAction, kolAlertsRecentAction, tokenRiskAction, tokenBundleAction, tokenPoolsAction, tokenDepthAction, tokenHoldersAction, tokenLocksAction, tokenLocksFeedAction, tokenUnlocksAction, tokenFeeSharesAction, tokenFeeClaimsAction, tokenSurgesAction, deployerHistoryAction, deployerAsOfAction, deployerRewardsAction, deployerHunterAction, tokenCandlesAction, tokenFlowAction, tokenTopTradersAction, tokenTradesAction, tokenBundlesAction, tokenBundleShareAction, kolTokenTradesAction };
