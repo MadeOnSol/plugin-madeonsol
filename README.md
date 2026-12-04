@@ -1,11 +1,11 @@
 # @madeonsol/plugin-madeonsol
 
-> **Six-family early-stream expansion (#457, not activated):** the managed `earlyStream()`
+> **Six-family early-stream (ShredPrism, ULTRA+):** the managed `earlyStream()`
 > client, private-list controls and token/wallet helpers are implemented in the
-> `madeonsol-x402` TypeScript SDK. This package does **not** gain that managed client
-> or new MCP/plugin actions from this PR. Existing sniper compatibility is ULTRA+
-> and deploy-only. See the [release-candidate wire contract](https://madeonsol.com/docs/shredprism-stream.md)
-> for raw WebSocket integration; publication/version parity remains a release gate.
+> `madeonsol-x402` TypeScript SDK (4.1.0+). This package does **not** gain that managed client
+> or new MCP/plugin actions. Existing sniper compatibility is ULTRA+
+> and deploy-only. See the [wire contract](https://madeonsol.com/docs/shredprism-stream.md)
+> for raw WebSocket integration.
 
 [![npm version](https://img.shields.io/npm/v/@madeonsol/plugin-madeonsol?style=flat-square)](https://www.npmjs.com/package/@madeonsol/plugin-madeonsol)
 [![npm downloads](https://img.shields.io/npm/dm/@madeonsol/plugin-madeonsol?style=flat-square)](https://www.npmjs.com/package/@madeonsol/plugin-madeonsol)
@@ -34,7 +34,7 @@ ElizaOS plugin for [MadeOnSol](https://madeonsol.com) — Solana KOL trading int
 
 > **New in 1.28.0 — per-rule copy-trade signals really filter now.** `client.copyTradeSignals({ subscription_id })` sends `subscription_id`, the parameter the API reads. Before, it sent `rule_id`, which the API ignores, so a per-rule request silently returned the signals of every rule. `rule_id` still works as a deprecated alias. `copyTradeSignals` also gains `min_mc_usd` / `max_mc_usd`. `client.getWalletTrackerTrades()` gains `order` (`slot` | `block_time`) and the `before_slot` cursor, and its `action` type is `"buy" | "sell"` (transfers have `action: null`; select them with `event_type: "transfer"`). The `WALLET_TRACKER_TRADES` action no longer prints "null" for transfers. Copy-trade docs: per-rule wallet limits are PRO 5, ULTRA 50, BUSINESS 250 (Enterprise follows Business), enforced by the server, and signals fire only for trades by tracked KOL wallets (`GET /api/v1/kol/wallets`).
 >
-> **New in 1.26.0 — top traders, sniper detection, and two update actions.** Found by an internal agentic-infra coverage audit. `GET_TOKEN_TOP_TRADERS` (`client.getTokenTopTraders(mint, params?)`) ranks a token's wallets by realized PnL or ROI with KOL/alpha-wallet identity — existed on the REST API but had no action. `GET_SNIPER_RECENT` / `GET_SNIPER_BY_DEPLOYER` and the new sniper-watchlist actions (`SNIPER_WATCHLIST_LIST` / `_ADD` / `_REMOVE`) bring the deshred pre-confirm deploy feed to this plugin for the first time. `client.updateWebhook(id, params)` (PATCH) and `client.relabelWatchlist(address, label)` (PATCH) round out the CRUD surface that previously only supported create/list/delete.
+> **New in 1.26.0 — top traders, sniper detection, and two update actions.** Found by an internal agentic-infra coverage audit. `GET_TOKEN_TOP_TRADERS` (`client.getTokenTopTraders(mint, params?)`) ranks a token's wallets by realized PnL or ROI with KOL/alpha-wallet identity — existed on the REST API but had no action. `GET_SNIPER_RECENT` and the new sniper-watchlist actions (`SNIPER_WATCHLIST_LIST` / `_ADD` / `_REMOVE`) bring the deshred pre-confirm deploy feed to this plugin for the first time. `client.updateWebhook(id, params)` (PATCH) and `client.relabelWatchlist(address, label)` (PATCH) round out the CRUD surface that previously only supported create/list/delete.
 >
 > **New in 1.25.0 — deployer reputation as-of a date, and creator-fee rewards.** Two new actions + typed client methods (PRO+, keyed `msk_` API only — no x402 route). `GET_DEPLOYER_AS_OF` (`client.getDeployerAsOf(wallet, date?)`, typed `DeployerAsOf`) binds `GET /deployer-hunter/{wallet}/as-of`: the deployer's reputation exactly as it stood on `date` (default today, UTC) — the latest write-on-change snapshot at or before it, so a backtest sees only what was knowable then. `snapshot.snapshot_date` can predate `date` (write-on-change); `snapshot.carried: true` marks that. No snapshot at or before `date` → `as_of: false, snapshot: null` — nothing is ever synthesized. `date` must be ≥ 2026-04-07 and not in the future. `GET_DEPLOYER_REWARDS` (`client.getDeployerRewards(wallet)`, typed `DeployerRewards`) binds `GET /deployer-hunter/{wallet}/rewards`: pump.fun creator-fee rewards, answered two ways that are never merged — `collected` (what actually reached the wallet: direct vault claims kept 90 days, social-handle claims, shareholder payouts on **any** token) and `attributed` (every payout on the tokens it **deployed**, split `to_self`/`to_others` + `redirected_pct`). Every money field is `{sol, usdc, usd}`; `usd` is `null` (never a silent 0) when a SOL amount exists and no SOL price was available. `top_tokens`/`top_recipients` (≤10, USD-sorted) show where attributed fees went. Works for non-deployers too (`is_deployer: false`, `attributed` empty).
 
@@ -76,7 +76,7 @@ ElizaOS plugin for [MadeOnSol](https://madeonsol.com) — Solana KOL trading int
 
 > **New in 1.9.2** — **Dump-cluster detection.** Buyer-quality breakdown now includes `dump_cluster_count` (3+ dump-cluster wallets in the first-20 → 94% historical dump rate vs 61% base) and `recycled_early_buyer_count`, on all tiers. The API also pushes every pump.fun graduation in real time (`token:graduations` WS channel).
 
-> **New in 1.9** — **Price alerts, scout leaderboard, coordination history, wallet derived stats.** `PRICE_ALERTS_*` actions (PRO=5, ULTRA=25 rules). `SCOUT_LEADERBOARD`, `KOL_CONSENSUS`, `PEAK_HISTORY`, `COORDINATION_HISTORY`. `WALLET_STATS` now returns `derived`: win_rate, roi, verdict, biggest_miss.
+> **New in 1.9** — **Price alerts, scout leaderboard, coordination history, wallet derived stats.** `priceAlerts*` client methods (PRO=5, ULTRA=25 rules at the time). `scoutLeaderboard()`, `kolConsensus()`, `peakHistory()`, `coordinationHistory()` client methods (no ElizaOS actions). `WALLET_STATS` now returns `derived`: win_rate, roi, verdict, biggest_miss.
 >
 > **New in 1.8** — **Universal Wallet API.** `WALLET_STATS`, `WALLET_PNL`, `WALLET_POSITIONS`, `WALLET_TRADES` — FIFO cost-basis PnL and raw trades for any Solana wallet. PRO+. Cache hits free.
 >
@@ -143,6 +143,15 @@ Gives your ElizaOS agent access to MadeOnSol's Solana intelligence API.
 | `GET_TOKEN_FEE_CLAIMS` | **New 1.23** · pump.fun fee-event feed, newest first (`client.getTokenFeeClaims(params?)`) — `type` distribution (with `payouts[]`) / social_claim / shares_created / shares_updated / shares_reset / creator_transferred / creator_claim (excluded unless `type` asks); filters `mint`, `recipient`, `actor`, `social_platform`, `social_user_id`, `min_sol`, `since` / `before`. Push: WS channel `token:fee_claims` (event `token:fee_claim`). **History starts 2026-08-17** (PRO+, keyed only) |
 | `GET_TOKEN_SURGES` | **New 1.24** · Token surges & revivals — momentum fires, newest first (`client.getTokenSurges(params?)`). `kind` `surge` (token < 30 min old vs its LAUNCH MC; `tier` `early` ≤10 min ≥$12k ≥3× · `strong` ≤30 min ≥$30k ≥6× and ≥2× the 3-min low · `breakout` ≤2 min ≥$45k ≥8×; each once per mint, sustained ≥10 s) or `revival` (no trade candle ≥24 h, then ≥5 buys / ≥$500 buy volume / ≥1.5× the pre-dormancy MC on the tape — never a price mark; `tier` null). Each row: burst `tape` (`unique_buyers` null outside trade coverage), `kol`, `early_buyers` (bundled / sold / sniper), `deployer`, `risk_flags[]` (empty = no flag raised, not verified clean), `outcome` (+1 h) once ≥65 min old; `stats: "1"` = per-(kind, tier) hit-rates. Filters `kind`, `tier`, `mint`, `launchpad`, `deployer_tier`, `min_mc_usd` / `max_mc_usd`, `min_buys`, `exclude_flags`, `only_clean`; cursors `since` / `before`. Push: WS channel `token:surges` (events `token:surge` / `token:revival`) (PRO+, keyed only) |
 | `GET_DEPLOYER_HISTORY` | **New 1.16.2** · A deployer's daily reputation time-series (`tier`, `bonding_rate`, `avg_peak_mc`…) — backtest "was this deployer elite when it launched?" without look-ahead bias (PRO+) |
+| `GET_DEPLOYER_AS_OF` | A deployer's reputation as it stood on a given date (write-on-change snapshot, no look-ahead) (PRO+) |
+| `GET_DEPLOYER_REWARDS` | pump.fun creator-fee rewards for a wallet: `collected` vs `attributed`, never merged (PRO+) |
+| `GET_DEPLOYER_HUNTER` | Deployer reputation: leaderboard, chain-wide stats, one deployer's profile and launch history, alert stats, best tokens, recent bonds |
+| `GET_KOL_ALERTS_RECENT` | Unified live KOL alert feed — consensus clusters, fresh-token KOL buys, heating-up wallets (PRO+) |
+| `GET_KOL_COMPARE` | Side-by-side comparison of KOL wallets (2–4; 5 on ULTRA) |
+| `GET_KOL_TOKEN_ENTRY_ORDER` | Ranked KOL first-buyers for a token, ordered by entry time |
+| `GET_TOKEN_TOP_TRADERS` | Wallets that made (or lost) the most on a token, ranked by realized PnL or ROI, with KOL/alpha identity (PRO+) |
+| `GET_SNIPER_RECENT` | Early pump.fun deploy observations — ULTRA/BUSINESS/ENTERPRISE API key only (keyless sniper retired, HTTP 410); not proof of execution, no guaranteed lead time |
+| `SNIPER_WATCHLIST_LIST` / `SNIPER_WATCHLIST_ADD` / `SNIPER_WATCHLIST_REMOVE` | Manage your custom sniper deployer watchlist (ULTRA/BUSINESS/ENTERPRISE) |
 
 ## Install
 
@@ -204,16 +213,16 @@ import { MadeOnSolClient } from "@madeonsol/plugin-madeonsol";
 const client = new MadeOnSolClient({ apiKey: process.env.MADEONSOL_API_KEY });
 
 // REST query
-const { events } = await client.firstTouches({ preset: "scout", min_scout_tier: "S", limit: 20 });
+const { data: firstTouches } = await client.firstTouches({ preset: "scout", min_scout_tier: "S", limit: 20 });
 
 // Webhook subscription (Ultra) — push delivery, HMAC-signed
-const { subscription, webhook_secret } = await client.firstTouchSubscriptionsCreate({
+const sub = await client.firstTouchSubscriptionsCreate({
   name: "S-tier scouts on pump tokens",
   filters: { min_scout_tier: "S", mint_suffix: "pump" },
   delivery_mode: "webhook",
   webhook_url: "https://you.com/hooks/scout",
 });
-// store webhook_secret — shown ONCE
+// store sub.data.webhook_secret — shown ONCE
 ```
 
 ULTRA only for subscriptions — up to 10 active. CRUD: `firstTouchSubscriptionsList()`, `firstTouchSubscriptionsGet(id)`, `firstTouchSubscriptionsUpdate(id, updates)`, `firstTouchSubscriptionsDelete(id)`.
@@ -222,40 +231,35 @@ ULTRA only for subscriptions — up to 10 active. CRUD: `firstTouchSubscriptions
 
 ### Price alerts *(new in 1.9)*
 
-CRUD for token dip/recovery price alerts. Fires when a token's market cap crosses your threshold. Active alerts per chain: PRO 5, ULTRA 50, BUSINESS 150 (Enterprise follows Business).
-
-| Action | Description |
-|---|---|
-| `PRICE_ALERTS_LIST` | List your price alert rules |
-| `PRICE_ALERTS_CREATE` | Create a dip/recovery alert rule |
-| `PRICE_ALERTS_DELETE` | Delete a price alert rule |
+CRUD for token dip/recovery price alerts. Fires when a token's market cap crosses your threshold. Active alerts per chain: PRO 5, ULTRA 50, BUSINESS 150 (Enterprise follows Business). There are no ElizaOS actions for price alerts; use the `MadeOnSolClient` methods below.
 
 ```ts
 import { MadeOnSolClient } from "@madeonsol/plugin-madeonsol";
 const client = new MadeOnSolClient({ apiKey: process.env.MADEONSOL_API_KEY });
 
-const { alert, webhook_secret } = await client.priceAlertsCreate({
-  name: "SOL dip buy",
+const res = await client.priceAlertsCreate({
+  name: "20% dip, then 15% recovery",
   token_mint: "So11111111111111111111111111111111111111112",
-  condition: "below",
-  threshold_mc_usd: 5_000_000_000,
-  cooldown_min: 120,
+  drop_pct: 20,       // fire when MC drops 20% from baseline
+  recovery_pct: 15,   // optional follow-up when MC recovers 15% from the dip low
   delivery_mode: "both",
   webhook_url: "https://you.com/hooks/price",
 });
-// store webhook_secret — shown ONCE
+// store res.data.webhook_secret — shown ONCE
 ```
 
-Also available: `priceAlertsList()`, `priceAlertsGet(id)`, `priceAlertsUpdate(id, updates)`, `priceAlertsDelete(id)`.
+Also available: `priceAlertsList()`, `priceAlertsGet(id)`, `priceAlertsUpdate(id, updates)`, `priceAlertsDelete(id)`, `priceAlertsEvents(params?)`.
 
 ### Scout leaderboard & KOL consensus *(new in 1.9)*
 
-| Action | Description |
+These are `MadeOnSolClient` methods (no ElizaOS actions):
+
+| Method | Description |
 |---|---|
-| `SCOUT_LEADERBOARD` | Top scout-tier KOLs ranked by first-touch follow-on rate, win rate, and ROI (PRO+) |
-| `KOL_CONSENSUS` | Tokens with the strongest KOL agreement signal (PRO+) |
-| `PEAK_HISTORY` | Historical peak-density windows for a token (PRO+) |
-| `COORDINATION_HISTORY` | Global coordination event log (PRO+) |
+| `client.scoutLeaderboard(params?)` | Top scout-tier KOLs ranked by first-touch follow-on rate (PRO+) |
+| `client.kolConsensus(mint)` | KOL consensus on one token — KOL buyers vs sellers, exit rate, net SOL flow, median entry MC (PRO+) |
+| `client.peakHistory(mint)` | Peak market-cap history for a token — ATH MC, drawdown from peak, MC at bond and after bond (PRO+) |
+| `client.coordinationHistory(params?)` | Global coordination event log (PRO+) |
 
 ### Token net flow *(new in 1.13)*
 
