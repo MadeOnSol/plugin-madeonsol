@@ -18,7 +18,7 @@ ElizaOS plugin for [MadeOnSol](https://madeonsol.com) — Solana KOL trading int
 
 <!-- Stats below are deliberate conservative floors kept in sync with the site's canonical labels (src/lib/constants.ts KOL_COUNT_LABEL / DEPLOYERS_PROFILED_LABEL / ALPHA_WALLETS_LABEL), rounded down from a live count measured on a known date and bumped only when the real count crosses the next threshold -- never the exact live number, which changes every minute. Do not replace with a live/volatile count. -->
 
-> Real-time Solana trading intelligence: track 2,000+ KOL wallets with <3s latency on paid keys and x402 pay-per-call (free-tier live feeds are 5-min delayed), score 85K+ Pump.fun deployers, expose bundle-cohort held-% of supply (the rug/insider signal), verify any wallet's CURRENT on-chain holdings straight from its token accounts, surface early deploy observations (ULTRA+, no guaranteed lead time), detect multi-KOL coordination, and stream every DEX trade. Free tier: 200 requests/day across 40+ endpoints (live feeds 5-min delayed) — no signup payment. Get a key at [madeonsol.com/pricing](https://madeonsol.com/pricing).
+> Real-time Solana trading intelligence: track 2,000+ KOL wallets with <3s latency on paid keys and x402 pay-per-call (free-tier live feeds are 5-min delayed), score 85K+ Pump.fun deployers, expose bundle-cohort held-% of supply (the rug/insider signal), verify any wallet's CURRENT on-chain holdings straight from its token accounts, surface early ShredPrism deploy observations (ULTRA+, execution confirmed separately, no guaranteed lead time), detect multi-KOL coordination, and stream every DEX trade. Free tier: 200 requests/day across 40+ endpoints (live feeds 5-min delayed) — no signup payment. Get a key at [madeonsol.com/pricing](https://madeonsol.com/pricing).
 
 > **Server update 2026-10-05/08 (no package change needed): realtime developer activity and USDC/USDT trade sizing.** The signed webhook event `dev:activity` (PRO+) and the ULTRA+ DEX-socket `dev_subscribe` path deliver `dev_sell`, `dev_buy`, `dev_token_transfer_out` and `dev_token_transfer_in` (a transfer is never a sell). Transfer detection is now the union of the legacy bounded developer-wallet watch and the broad SPL Token/Token-2022 candidate source for attributed creators while live. `transfer_watch_coverage` describes only the legacy watch; `transfer_sources.broad` in the subscribe ack reports broad-source state/gaps. Recovered broad-source rows are REST history only, never retroactive realtime alerts. Missing creator attribution, source gaps and unsupported mixed swap + standalone-transfer cases remain limitations. On `dex:trades`, a swap paid in USDC or USDT now carries `sol_amount` = the SOL equivalent of its stable leg (used by `dust`, `min_sol`, `max_sol`) plus the additive fields `sol_amount_basis` (`native_sol` | `stable_quote_equivalent` | `stable_quote_unconverted`) and `stable_quote`; `stable_quote_unconverted` means `sol_amount` 0 (size unknown). Details: [changelog](https://madeonsol.com/changelog).
 
@@ -200,7 +200,7 @@ const res = await client.coordinationAlertsCreate({
 // store res.data.webhook_secret — shown ONCE
 ```
 
-PRO=5 rules, ULTRA=20. Also available: `coordinationAlertsList()`, `coordinationAlertsGet(id)`, `coordinationAlertsUpdate(id, updates)`, `coordinationAlertsDelete(id)`.
+PRO 5 rules, ULTRA 20, BUSINESS 100 (Enterprise follows Business). Also available: `coordinationAlertsList()`, `coordinationAlertsGet(id)`, `coordinationAlertsUpdate(id, updates)`, `coordinationAlertsDelete(id)`.
 
 ### First-touch signal *(new in 1.3)*
 
@@ -231,7 +231,7 @@ ULTRA only for subscriptions — up to 10 active. CRUD: `firstTouchSubscriptions
 
 ### Price alerts *(new in 1.9)*
 
-CRUD for token dip/recovery price alerts. Fires when a token's market cap crosses your threshold. PRO=5 rules, ULTRA=50, BUSINESS=150. There are no ElizaOS actions for price alerts; use the `MadeOnSolClient` methods below.
+CRUD for token dip/recovery price alerts. Fires when a token's market cap crosses your threshold. Active alerts per chain: PRO 5, ULTRA 50, BUSINESS 150 (Enterprise follows Business). There are no ElizaOS actions for price alerts; use the `MadeOnSolClient` methods below.
 
 ```ts
 import { MadeOnSolClient } from "@madeonsol/plugin-madeonsol";
@@ -381,12 +381,12 @@ Your agent can then respond to queries like:
 
 ## Tiers
 
-| Tier | Price | Wallets tracked | Requests/day |
-|------|-------|-----------------|--------------|
-| BASIC (free) | $0 | — | 200 |
-| PRO | €43/mo (€430/yr) ≈ $49 | 50 | 10,000 |
-| ULTRA | €131/mo (€1310/yr) ≈ $149 | 250 + WS events | 100,000 |
-| BUSINESS | €400/mo (€4000/yr) ≈ $449 | 1,000 + WS events | 500,000 |
+| Tier | Price | Wallets tracked (per chain) | Requests/day | Requests/min |
+|------|-------|-----------------|--------------|--------------|
+| BASIC (free) | $0 | — (wallet tracker is PRO+) | 200 | 60 |
+| PRO | €43/mo (€430/yr) ≈ $49 | 50 | 10,000 | 300 |
+| ULTRA | €131/mo (€1310/yr) ≈ $149 | 250 + WS events | 100,000 | 1,200 |
+| BUSINESS | €400/mo (€4000/yr) ≈ $456 | 1,000 + WS events | 500,000 | 3,000 |
 
 Free tier returns the full REST response shape on 40+ endpoints — real wallets, TX signatures, full precision — with live feeds delayed 5 minutes (delayed responses carry `delay`/`as_of` and an `X-Data-Delay` header). Paid tiers are real-time and unlock webhooks, WebSockets, rule engines, and ULTRA-only data depth; x402 pay-per-call is always real-time. Get a key at [madeonsol.com/pricing](https://madeonsol.com/pricing).
 

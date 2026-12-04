@@ -9,7 +9,7 @@ function getClient(runtime: IAgentRuntime): MadeOnSolClient {
 export const sniperRecentAction: Action = {
   name: "GET_SNIPER_RECENT",
   description:
-    "Get the deshred pre-confirm pump.fun deploy feed from MadeOnSol — new token launches surfaced ~500ms before on-chain confirmation, from elite/good tier deployers. PRO/ULTRA.",
+    "Get early Solana deploy instruction observations from MadeOnSol (ShredPrism), newest first, with deployer reputation (filter by deployer_tier or your watchlist). Execution is initially unknown and there is no guaranteed lead time. ULTRA/BUSINESS/ENTERPRISE API key required.",
   similes: ["sniper feed", "recent deploys", "new pump.fun launches", "elite deployer launches", "fresh deploys"],
 
   validate: async (_runtime: IAgentRuntime, message: Memory): Promise<boolean> => {
