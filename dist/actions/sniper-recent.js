@@ -3,6 +3,17 @@ import { MADEONSOL_CLIENT_KEY } from "../index.js";
 function getClient(runtime) {
     return runtime[MADEONSOL_CLIENT_KEY] ?? new MadeOnSolClient();
 }
+const EXECUTION_LABEL = {
+    succeeded: "succeeded",
+    failed: "FAILED (create attempt did not execute)",
+    unresolved: "execution unresolved",
+    unknown: "execution unknown",
+};
+/** Exported for tests: one feed row → one line, with its execution status. */
+export function formatSniperDeployLine(d, i) {
+    const status = d.execution_status ? EXECUTION_LABEL[d.execution_status] ?? `execution ${d.execution_status}` : "execution unknown";
+    return `${i + 1}. ${d.mint?.slice(0, 8)}… — deployer ${d.deployer_wallet?.slice(0, 8)}… (${d.deployer_tier ?? "unranked"}) — ${status}`;
+}
 export const sniperRecentAction = {
     name: "GET_SNIPER_RECENT",
     description: "Get early Solana deploy instruction observations from MadeOnSol (ShredPrism), newest first, with deployer reputation (filter by deployer_tier or your watchlist). Execution is initially unknown and there is no guaranteed lead time. ULTRA/BUSINESS/ENTERPRISE API key required.",
@@ -26,7 +37,9 @@ export const sniperRecentAction = {
             callback?.({ text: "No recent sniper deploys found." });
             return undefined;
         }
-        const lines = deploys.slice(0, 10).map((d, i) => `${i + 1}. ${d.mint?.slice(0, 8)}… — deployer ${d.deployer_wallet?.slice(0, 8)}… (${d.deployer_tier ?? "unranked"})`);
+        // One line per observed create attempt (never merged per mint): a failed attempt
+        // must be recognisable as failed, not read as another launch of the same token.
+        const lines = deploys.slice(0, 10).map((d, i) => formatSniperDeployLine(d, i));
         callback?.({ text: `Recent sniper deploys:\n${lines.join("\n")}`, content: { ...data } });
         return undefined;
     },

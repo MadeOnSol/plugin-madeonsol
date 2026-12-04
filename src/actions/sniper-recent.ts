@@ -6,6 +6,27 @@ function getClient(runtime: IAgentRuntime): MadeOnSolClient {
   return ((runtime as unknown as Record<string, unknown>)[MADEONSOL_CLIENT_KEY] as MadeOnSolClient) ?? new MadeOnSolClient();
 }
 
+export type SniperDeployRow = {
+  mint?: string;
+  deployer_wallet?: string;
+  deployer_tier?: string | null;
+  /** "unknown" | "succeeded" | "failed" | "unresolved" (API contract). */
+  execution_status?: string | null;
+};
+
+const EXECUTION_LABEL: Record<string, string> = {
+  succeeded: "succeeded",
+  failed: "FAILED (create attempt did not execute)",
+  unresolved: "execution unresolved",
+  unknown: "execution unknown",
+};
+
+/** Exported for tests: one feed row → one line, with its execution status. */
+export function formatSniperDeployLine(d: SniperDeployRow, i: number): string {
+  const status = d.execution_status ? EXECUTION_LABEL[d.execution_status] ?? `execution ${d.execution_status}` : "execution unknown";
+  return `${i + 1}. ${d.mint?.slice(0, 8)}… — deployer ${d.deployer_wallet?.slice(0, 8)}… (${d.deployer_tier ?? "unranked"}) — ${status}`;
+}
+
 export const sniperRecentAction: Action = {
   name: "GET_SNIPER_RECENT",
   description:
@@ -32,13 +53,15 @@ export const sniperRecentAction: Action = {
         : `Error: ${result.error}` });
       return undefined;
     }
-    const data = result.data as { deploys?: Array<{ mint?: string; deployer_wallet?: string; deployer_tier?: string }> } | undefined;
+    const data = result.data as { deploys?: SniperDeployRow[] } | undefined;
     const deploys = data?.deploys ?? [];
     if (deploys.length === 0) {
       callback?.({ text: "No recent sniper deploys found." });
       return undefined;
     }
-    const lines = deploys.slice(0, 10).map((d, i) => `${i + 1}. ${d.mint?.slice(0, 8)}… — deployer ${d.deployer_wallet?.slice(0, 8)}… (${d.deployer_tier ?? "unranked"})`);
+    // One line per observed create attempt (never merged per mint): a failed attempt
+    // must be recognisable as failed, not read as another launch of the same token.
+    const lines = deploys.slice(0, 10).map((d, i) => formatSniperDeployLine(d, i));
     callback?.({ text: `Recent sniper deploys:\n${lines.join("\n")}`, content: { ...data } });
     return undefined;
   },
