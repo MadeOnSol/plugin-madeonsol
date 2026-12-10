@@ -6,7 +6,7 @@ function getClient(runtime) {
 const MINT_RE = /\b([1-9A-HJ-NP-Za-km-z]{32,44})\b/;
 export const tokenTradesAction = {
     name: "GET_TOKEN_TRADES",
-    description: "Get the raw trade tape for a Solana token from MadeOnSol — every captured trade (buy/sell, SOL + token amounts, price, early-buyer rank), cursor-paginated newest first. Default window is the FULL history (tape starts 2026-04-12, pump.fun-pipeline scoped). Filterable by action (buy/sell). PRO+.",
+    description: "Get the raw trade tape for a Solana token from MadeOnSol — every captured trade (buy/sell, SOL + token amounts, price, early-buyer rank), cursor-paginated newest first. Default window is the FULL history (tape starts 2026-04-12, pump.fun-pipeline scoped). Filterable by action (buy/sell). PRO+ with an API key, or keyless via x402 at $0.005 per call.",
     similes: [
         "token trades",
         "trade tape",

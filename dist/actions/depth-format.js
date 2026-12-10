@@ -6,6 +6,7 @@
 const STATUS_TEXT = {
     exceeds_loaded_ticks: "beyond loaded ticks",
     exceeds_loaded_bins: "beyond loaded bins",
+    limit_order_tick: "limit orders on the path (not modelled)",
     pool_liquidity_exhausted: "pool liquidity exhausted",
     price_out_of_range: "price out of range",
 };

@@ -1594,7 +1594,7 @@ export declare class MadeOnSolClient {
      * plus `transfer_delta` (on-chain amount − trade-derived net position, exposing non-swap flows
      * like airdrops, insider funding, wallet-hopping). Distinct from `getWalletPositions` (trade-derived
      * FIFO): holdings = what the wallet actually holds right now. `limit` 1–500 (default 200);
-     * `min_value_usd` ≥0 (default 0). ULTRA only.
+     * `min_value_usd` ≥0 (default 0). ULTRA with an API key; keyless x402 $0.01 (1.32.0+).
      */
     getWalletHoldings(address: string, params?: {
         limit?: number;

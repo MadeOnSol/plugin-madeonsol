@@ -11,7 +11,7 @@ const MINT_RE = /\b([1-9A-HJ-NP-Za-km-z]{32,44})\b/;
 export const tokenPoolsAction: Action = {
   name: "GET_TOKEN_POOLS",
   description:
-    "Get the per-venue liquidity map for a Solana token from MadeOnSol — every DEX pool the token trades in, live vs parked, plus fragmentation and top-pool share. Each pool carries pool_address, dex, quote_mint, liquidity_usd, last_price_sol, last_swap_at, amm_id, and is_active; the summary rolls up pool_count, active_pool_count, dex_count, dexes, total_liquidity_usd, primary_pool, primary_dex, and top_pool_share_pct. PRO+.",
+    "Get the per-venue liquidity map for a Solana token from MadeOnSol — every DEX pool the token trades in, live vs parked, plus fragmentation and top-pool share. Each pool carries pool_address, dex, quote_mint, liquidity_usd, last_price_sol, last_swap_at, amm_id, and is_active; the summary rolls up pool_count, active_pool_count, dex_count, dexes, total_liquidity_usd, primary_pool, primary_dex, and top_pool_share_pct. PRO+ with an API key, or keyless via x402 at $0.005 per call.",
   similes: [
     "token pools",
     "liquidity pools",

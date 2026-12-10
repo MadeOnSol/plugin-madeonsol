@@ -370,16 +370,13 @@ export class MadeOnSolClient {
      * plus `transfer_delta` (on-chain amount − trade-derived net position, exposing non-swap flows
      * like airdrops, insider funding, wallet-hopping). Distinct from `getWalletPositions` (trade-derived
      * FIFO): holdings = what the wallet actually holds right now. `limit` 1–500 (default 200);
-     * `min_value_usd` ≥0 (default 0). ULTRA only.
+     * `min_value_usd` ≥0 (default 0). ULTRA with an API key; keyless x402 $0.01 (1.32.0+).
      */
     getWalletHoldings(address, params) {
-        const qs = new URLSearchParams();
-        if (params?.limit !== undefined)
-            qs.set("limit", String(params.limit));
-        if (params?.min_value_usd !== undefined)
-            qs.set("min_value_usd", String(params.min_value_usd));
-        const query = qs.toString() ? `?${qs.toString()}` : "";
-        return this.restRequest("GET", `/wallet/${encodeURIComponent(address)}/holdings${query}`);
+        return this.query(`/api/x402/wallet/${encodeURIComponent(address)}/holdings`, {
+            limit: params?.limit !== undefined ? String(params.limit) : undefined,
+            min_value_usd: params?.min_value_usd !== undefined ? String(params.min_value_usd) : undefined,
+        });
     }
     getWalletTrades(address, params) {
         const qs = new URLSearchParams();
@@ -416,21 +413,14 @@ export class MadeOnSolClient {
      * response's `coverage` block. PRO+.
      */
     getTokenTrades(mint, params) {
-        const qs = new URLSearchParams();
-        if (params?.limit !== undefined)
-            qs.set("limit", String(params.limit));
-        if (params?.cursor)
-            qs.set("cursor", params.cursor);
-        if (params?.action)
-            qs.set("action", params.action);
-        if (params?.wallet)
-            qs.set("wallet", params.wallet);
-        if (params?.since !== undefined)
-            qs.set("since", String(params.since));
-        if (params?.until !== undefined)
-            qs.set("until", String(params.until));
-        const query = qs.toString() ? `?${qs.toString()}` : "";
-        return this.restRequest("GET", `/tokens/${encodeURIComponent(mint)}/trades${query}`);
+        return this.query(`/api/x402/tokens/${encodeURIComponent(mint)}/trades`, {
+            limit: params?.limit !== undefined ? String(params.limit) : undefined,
+            cursor: params?.cursor || undefined,
+            action: params?.action || undefined,
+            wallet: params?.wallet || undefined,
+            since: params?.since !== undefined ? String(params.since) : undefined,
+            until: params?.until !== undefined ? String(params.until) : undefined,
+        });
     }
     getWalletTrackerSummary(params) {
         const qs = new URLSearchParams();
@@ -538,7 +528,7 @@ export class MadeOnSolClient {
      * `dexes`, `total_liquidity_usd`, `primary_pool`, `primary_dex`, and `top_pool_share_pct`. PRO+.
      */
     getTokenPools(mint) {
-        return this.restRequest("GET", `/tokens/${encodeURIComponent(mint)}/pools`);
+        return this.query(`/api/x402/tokens/${encodeURIComponent(mint)}/pools`);
     }
     /**
      * Per-pool price-impact / slippage — "how much SOL moves this token's price N%"

@@ -256,7 +256,7 @@ export const walletPositionsAction: Action = {
 export const walletHoldingsAction: Action = {
   name: "WALLET_HOLDINGS",
   description:
-    "Verified CURRENT on-chain holdings for any Solana wallet — the wallet's actual SPL + Token-2022 token accounts and SOL balance read straight from chain, enriched with price/MC/name/symbol, plus transfer_delta (on-chain amount − trade-derived net position, exposing non-swap flows like airdrops, insider funding, wallet-hopping). Distinct from WALLET_POSITIONS (trade-derived FIFO) — this is what the wallet actually holds right now. ULTRA only.",
+    "Verified CURRENT on-chain holdings for any Solana wallet — the wallet's actual SPL + Token-2022 token accounts and SOL balance read straight from chain, enriched with price/MC/name/symbol, plus transfer_delta (on-chain amount − trade-derived net position, exposing non-swap flows like airdrops, insider funding, wallet-hopping). Distinct from WALLET_POSITIONS (trade-derived FIFO) — this is what the wallet actually holds right now. ULTRA with an API key, or keyless via x402 at $0.01 per call.",
   similes: [
     "wallet holdings",
     "current holdings",
